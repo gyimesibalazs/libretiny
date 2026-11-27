@@ -51,7 +51,6 @@
 #define PIN_PWM1  15u // PA_15
 #define PIN_PWM2  0u  // PA_0
 #define PIN_PWM3  12u // PA_12
-#define PIN_PWM4  5u  // PA_5
 #define PIN_RX0   18u // PA_18
 #define PIN_RX2   29u // PA_29
 #define PIN_SCK0  18u // PA_18

@@ -74,8 +74,6 @@
 #define PIN_PB09 25u // PB_9
 #define PIN_RX0  3u  // PA_3
 #define PIN_RX1  24u // PB_8
-#define PIN_SCL0 1u  // PA_1
-#define PIN_SDA0 1u  // PA_1
 #define PIN_TX0  2u  // PA_2
 #define PIN_TX1  25u // PB_9
 

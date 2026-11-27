@@ -65,8 +65,6 @@
 #define PIN_PWM6  18u // PIN_A18
 #define PIN_PWM7  13u // PIN_A13
 #define PIN_RX2   15u // PIN_A15
-#define PIN_SCL0  15u // PIN_A15
-#define PIN_SDA0  12u // PIN_A12
 #define PIN_TX2   16u // PIN_A16
 
 // Port availability

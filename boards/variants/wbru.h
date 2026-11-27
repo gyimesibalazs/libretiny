@@ -73,39 +73,35 @@
 
 // Pin function macros
 // -------------------
-#define PIN_CS0   7u  // PIN_A7
-#define PIN_CTS0  10u // PIN_A10
-#define PIN_CTS1  4u  // PIN_A4
-#define PIN_CTS2  19u // PIN_A19
-#define PIN_MOSI0 19u // PIN_A19
-#define PIN_PA00  0u  // PIN_A0
-#define PIN_PA02  2u  // PIN_A2
-#define PIN_PA03  3u  // PIN_A3
-#define PIN_PA04  4u  // PIN_A4
-#define PIN_PA07  7u  // PIN_A7
-#define PIN_PA08  8u  // PIN_A8
-#define PIN_PA09  9u  // PIN_A9
-#define PIN_PA10  10u // PIN_A10
-#define PIN_PA11  11u // PIN_A11
-#define PIN_PA12  12u // PIN_A12
-#define PIN_PA13  13u // PIN_A13
-#define PIN_PA14  14u // PIN_A14
-#define PIN_PA15  15u // PIN_A15
-#define PIN_PA16  16u // PIN_A16
-#define PIN_PA17  17u // PIN_A17
-#define PIN_PA18  18u // PIN_A18
-#define PIN_PA19  19u // PIN_A19
-#define PIN_PA20  20u // PIN_A20
-#define PIN_PWM0  0u  // PIN_A0
-#define PIN_PWM1  12u // PIN_A12
-#define PIN_PWM5  17u // PIN_A17
-#define PIN_PWM6  18u // PIN_A18
-#define PIN_RTS0  9u  // PIN_A9
-#define PIN_RTS2  20u // PIN_A20
-#define PIN_RX2   15u // PIN_A15
-#define PIN_SCK0  16u // PIN_A16
-#define PIN_TX1   3u  // PIN_A3
-#define PIN_TX2   16u // PIN_A16
+#define PIN_CTS0 10u // PIN_A10
+#define PIN_CTS1 4u  // PIN_A4
+#define PIN_CTS2 19u // PIN_A19
+#define PIN_PA00 0u  // PIN_A0
+#define PIN_PA02 2u  // PIN_A2
+#define PIN_PA03 3u  // PIN_A3
+#define PIN_PA04 4u  // PIN_A4
+#define PIN_PA07 7u  // PIN_A7
+#define PIN_PA08 8u  // PIN_A8
+#define PIN_PA09 9u  // PIN_A9
+#define PIN_PA10 10u // PIN_A10
+#define PIN_PA11 11u // PIN_A11
+#define PIN_PA12 12u // PIN_A12
+#define PIN_PA13 13u // PIN_A13
+#define PIN_PA14 14u // PIN_A14
+#define PIN_PA15 15u // PIN_A15
+#define PIN_PA16 16u // PIN_A16
+#define PIN_PA17 17u // PIN_A17
+#define PIN_PA18 18u // PIN_A18
+#define PIN_PA19 19u // PIN_A19
+#define PIN_PA20 20u // PIN_A20
+#define PIN_PWM1 12u // PIN_A12
+#define PIN_PWM5 17u // PIN_A17
+#define PIN_PWM6 18u // PIN_A18
+#define PIN_RTS0 9u  // PIN_A9
+#define PIN_RTS2 20u // PIN_A20
+#define PIN_RX2  15u // PIN_A15
+#define PIN_TX1  3u  // PIN_A3
+#define PIN_TX2  16u // PIN_A16
 
 // Port availability
 // -----------------

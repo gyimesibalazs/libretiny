@@ -81,8 +81,6 @@
 #define PIN_RX0   13u // PIN_A13
 #define PIN_RX1   2u  // PIN_A2
 #define PIN_RX2   15u // PIN_A15
-#define PIN_SCL0  19u // PIN_A19
-#define PIN_SDA0  16u // PIN_A16
 #define PIN_TX0   14u // PIN_A14
 #define PIN_TX1   3u  // PIN_A3
 #define PIN_TX2   16u // PIN_A16
