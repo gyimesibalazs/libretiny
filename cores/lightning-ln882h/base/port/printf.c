@@ -14,7 +14,11 @@ void putchar_(char c) {
 }
 
 void putchar_p(char c, unsigned long port) {
-	serial_putchar(serial_handles[port], c);
+	// no handle while the port is closed (e.g. during Serial.end() / begin()); skip a
+	// handle that was put there without being opened (no hardware behind it yet)
+	Serial_t *handle = serial_handles[port];
+	if (handle && handle->is_open)
+		serial_putchar(handle, c);
 }
 
 WRAP_PRINTF(ln_printf);

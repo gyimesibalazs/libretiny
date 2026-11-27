@@ -22,7 +22,7 @@ void lt_init_arduino() {
 			pin->supported |= PIN_PWM;
 	}
 
-#if LT_AUTO_DOWNLOAD_REBOOT && LT_ARD_HAS_SERIAL && LT_HW_UART0
+#if LT_AUTO_DOWNLOAD_REBOOT && defined(LT_UART_ADR_PATTERN) && LT_ARD_HAS_SERIAL && LT_HW_UART0
 	// initialize auto-download-reboot parser
 	Serial0.begin(115200);
 #endif

@@ -23,9 +23,6 @@ uint8_t uart1_rxbuf[UART1_RX_BUF_SIZE];
 uint8_t uart2_txbuf[UART2_TX_BUF_SIZE];
 uint8_t uart2_rxbuf[UART2_RX_BUF_SIZE];
 
-/* From the high-level serial driver */
-extern Serial_t serial_handles[SER_PORT_NUM];
-
 /* UART device*/
 typedef struct
 {
@@ -46,25 +43,64 @@ typedef struct
 ln_serial_t uart_serial[SER_PORT_NUM];
 
 
+/* Default line settings and pins of each port (8N1) */
+#define HW_CONFIG_DEFAULT { \
+    {.tx = 2,  .rx = 3,  .word_len = UART_WORD_LEN_8, .parity = UART_PARITY_NONE, .stop_bits = UART_STOP_BITS_1}, /* PA02 / PA03 */ \
+    {.tx = 25, .rx = 24, .word_len = UART_WORD_LEN_8, .parity = UART_PARITY_NONE, .stop_bits = UART_STOP_BITS_1}, /* PB09 / PB08 */ \
+    {.tx = SERIAL_HW_NO_PIN, .rx = SERIAL_HW_NO_PIN, .word_len = UART_WORD_LEN_8, .parity = UART_PARITY_NONE, .stop_bits = UART_STOP_BITS_1}, \
+}
+static const serial_hw_config_t hw_config_default[SER_PORT_NUM] = HW_CONFIG_DEFAULT;
+/* Line settings and pins of each port; serial_hw_set_config() changes them */
+static serial_hw_config_t hw_config[SER_PORT_NUM] = HW_CONFIG_DEFAULT;
+/* Pins routed by the last uart_io_pin_request() of each port */
+static uint8_t hw_routed[SER_PORT_NUM][2] = {
+    {SERIAL_HW_NO_PIN, SERIAL_HW_NO_PIN},
+    {SERIAL_HW_NO_PIN, SERIAL_HW_NO_PIN},
+    {SERIAL_HW_NO_PIN, SERIAL_HW_NO_PIN},
+};
+
+static const afio_function_t uart_tx_func[SER_PORT_NUM] = {UART0_TX, UART1_TX, UART2_TX};
+static const afio_function_t uart_rx_func[SER_PORT_NUM] = {UART0_RX, UART1_RX, UART2_RX};
+
+void serial_hw_set_config(serial_port_id_t port_id, const serial_hw_config_t *config)
+{
+    if (port_id < SER_PORT_NUM)
+        hw_config[port_id] = *config;
+}
+
+void serial_hw_reset_config(serial_port_id_t port_id)
+{
+    if (port_id < SER_PORT_NUM)
+        hw_config[port_id] = hw_config_default[port_id];
+}
+
+/* gpio: 0..15 = PA00..PA15, 16..31 = PB00..PB15 */
+static void uart_pin_route(uint8_t gpio, afio_function_t func, hal_en_t en)
+{
+    if (gpio == SERIAL_HW_NO_PIN)
+        return;
+    uint32_t base = (gpio >> 4) ? GPIOB_BASE : GPIOA_BASE;
+    gpio_pin_t pin = (gpio_pin_t)(1 << (gpio & 0xF));
+    if (en == HAL_ENABLE)
+        hal_gpio_pin_afio_select(base, pin, func);
+    hal_gpio_pin_afio_en(base, pin, en);
+}
+
 static void uart_io_pin_request(struct Serial *serial)
 {
-    if (serial->port_id == SER_PORT_UART0)
+    serial_port_id_t id = serial->port_id;
+    /* opened again without a cleanup (e.g. a second serial_init() on the port):
+       release earlier routes that the new pins do not reuse */
+    for (uint8_t i = 0; i < 2; i++)
     {
-        hal_gpio_pin_afio_select(GPIOA_BASE,GPIO_PIN_2,UART0_TX);
-        hal_gpio_pin_afio_select(GPIOA_BASE,GPIO_PIN_3,UART0_RX);
-        hal_gpio_pin_afio_en(GPIOA_BASE,GPIO_PIN_2,HAL_ENABLE);
-        hal_gpio_pin_afio_en(GPIOA_BASE,GPIO_PIN_3,HAL_ENABLE);
+        uint8_t gpio = hw_routed[id][i];
+        if (gpio != hw_config[id].tx && gpio != hw_config[id].rx)
+            uart_pin_route(gpio, i ? uart_rx_func[id] : uart_tx_func[id], HAL_DISABLE);
     }
-    else if (serial->port_id == SER_PORT_UART1)
-    {
-        hal_gpio_pin_afio_select(GPIOB_BASE,GPIO_PIN_8,UART1_RX);
-        hal_gpio_pin_afio_select(GPIOB_BASE,GPIO_PIN_9,UART1_TX);
-        hal_gpio_pin_afio_en(GPIOB_BASE,GPIO_PIN_8,HAL_ENABLE);
-        hal_gpio_pin_afio_en(GPIOB_BASE,GPIO_PIN_9,HAL_ENABLE);
-    }
-    else if (serial->port_id == SER_PORT_UART2)
-    {
-    }
+    hw_routed[id][0] = hw_config[id].tx;
+    hw_routed[id][1] = hw_config[id].rx;
+    uart_pin_route(hw_routed[id][0], uart_tx_func[id], HAL_ENABLE);
+    uart_pin_route(hw_routed[id][1], uart_rx_func[id], HAL_ENABLE);
 }
 
 static void uart_io_pin_release(struct Serial *serial)
@@ -74,19 +110,11 @@ static void uart_io_pin_release(struct Serial *serial)
         return;
     }
 
-    if (serial->port_id == SER_PORT_UART0)
-    {
-        hal_gpio_pin_afio_en(GPIOA_BASE,GPIO_PIN_2,HAL_DISABLE);
-        hal_gpio_pin_afio_en(GPIOA_BASE,GPIO_PIN_3,HAL_DISABLE);
-    }
-    else if (serial->port_id == SER_PORT_UART1)
-    {
-        hal_gpio_pin_afio_en(GPIOB_BASE,GPIO_PIN_8,HAL_DISABLE);
-        hal_gpio_pin_afio_en(GPIOB_BASE,GPIO_PIN_9,HAL_DISABLE);
-    }
-    else if (serial->port_id == SER_PORT_UART2)
-    {
-    }
+    serial_port_id_t id = serial->port_id;
+    uart_pin_route(hw_routed[id][0], uart_tx_func[id], HAL_DISABLE);
+    uart_pin_route(hw_routed[id][1], uart_rx_func[id], HAL_DISABLE);
+    hw_routed[id][0] = SERIAL_HW_NO_PIN;
+    hw_routed[id][1] = SERIAL_HW_NO_PIN;
 }
 
 static void hw_uart0_init(struct SerialHardware *_hw, struct Serial *serial, uint32_t baudrate)
@@ -99,9 +127,9 @@ static void hw_uart0_init(struct SerialHardware *_hw, struct Serial *serial, uin
 
     g_uart0.uart_base          = UART0_BASE;
     g_uart0.init_cfg.baudrate  = baudrate;//115200 921600 2000000
-    g_uart0.init_cfg.word_len  = UART_WORD_LEN_8;
-    g_uart0.init_cfg.parity    = UART_PARITY_NONE;
-    g_uart0.init_cfg.stop_bits = UART_STOP_BITS_1;
+    g_uart0.init_cfg.word_len  = hw_config[0].word_len;
+    g_uart0.init_cfg.parity    = hw_config[0].parity;
+    g_uart0.init_cfg.stop_bits = hw_config[0].stop_bits;
     g_uart0.init_cfg.over_sampl= UART_OVER_SAMPL_8;
 
     hal_uart_init(g_uart0.uart_base, &g_uart0.init_cfg);
@@ -129,9 +157,9 @@ static void hw_uart1_init(struct SerialHardware *_hw, struct Serial *serial, uin
 
     g_uart1.uart_base          = UART1_BASE;
     g_uart1.init_cfg.baudrate  = baudrate;//115200 921600 2000000
-    g_uart1.init_cfg.word_len  = UART_WORD_LEN_8;
-    g_uart1.init_cfg.parity    = UART_PARITY_NONE;
-    g_uart1.init_cfg.stop_bits = UART_STOP_BITS_1;
+    g_uart1.init_cfg.word_len  = hw_config[1].word_len;
+    g_uart1.init_cfg.parity    = hw_config[1].parity;
+    g_uart1.init_cfg.stop_bits = hw_config[1].stop_bits;
     g_uart1.init_cfg.over_sampl= UART_OVER_SAMPL_8;
 
     hal_uart_init(g_uart1.uart_base, &g_uart1.init_cfg);
@@ -158,9 +186,9 @@ static void hw_uart2_init(struct SerialHardware *_hw, struct Serial *serial, uin
 
     g_uart2.uart_base          = UART2_BASE;
     g_uart2.init_cfg.baudrate  = baudrate;//115200 921600 2000000
-    g_uart2.init_cfg.word_len  = UART_WORD_LEN_8;
-    g_uart2.init_cfg.parity    = UART_PARITY_NONE;
-    g_uart2.init_cfg.stop_bits = UART_STOP_BITS_1;
+    g_uart2.init_cfg.word_len  = hw_config[2].word_len;
+    g_uart2.init_cfg.parity    = hw_config[2].parity;
+    g_uart2.init_cfg.stop_bits = hw_config[2].stop_bits;
     g_uart2.init_cfg.over_sampl= UART_OVER_SAMPL_8;
 
     hal_uart_init(g_uart2.uart_base, &g_uart2.init_cfg);
