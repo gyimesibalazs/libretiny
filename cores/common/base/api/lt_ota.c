@@ -4,6 +4,10 @@
 
 #include <uf2ota/uf2ota.h>
 
+#ifdef LT_OTA_LAYOUT_LOCK
+#include <fal.h>
+#endif
+
 static inline size_t lt_ota_buf_left(lt_ota_ctx_t *ctx) {
 	return ctx->buf + UF2_BLOCK_SIZE - ctx->buf_pos;
 }
@@ -93,6 +97,29 @@ bool lt_ota_write_block(lt_ota_ctx_t *ctx, uf2_block_t *block) {
 		ctx->error = uf2_parse_header(&ctx->uf2, block, &ctx->info);
 		if (ctx->error != UF2_ERR_OK)
 			return false;
+
+#ifdef LT_OTA_LAYOUT_LOCK
+		// The UF2 carries the flash layout it was built for, and the writer follows it. Refuse an image whose
+		// layout differs from the running firmware's: it would rewrite the partition table and put its OTA image
+		// into an area that this layout uses for something else.
+		if (ctx->uf2.part_table_copied) {
+			for (uint32_t i = 0; i < ctx->uf2.part_table_len; i++) {
+				const struct fal_partition *img = &ctx->uf2.part_table[i];
+				const struct fal_partition *cur = fal_partition_find(img->name);
+				if (!cur || cur->offset != img->offset || cur->len != img->len) {
+					LT_EM(
+						OTA,
+						"Flash layout mismatch: %s 0x%06lX+0x%X in the image differs from this firmware",
+						img->name,
+						(unsigned long)img->offset,
+						(unsigned)img->len
+					);
+					ctx->error = UF2_ERR_PART_INVALID;
+					return false;
+				}
+			}
+		}
+#endif
 
 		LT_IM(
 			OTA,
